@@ -81,6 +81,14 @@ pub struct DecoderParameters {
     ///
     /// **Defaults to 3**
     pub max_in_flight_submissions: u32,
+
+    /// Fail instead of decoding in software. The first decoding session reports the failure.
+    ///
+    /// Only matters for VideoToolbox, which otherwise falls back to software silently. Vulkan
+    /// Video never does.
+    ///
+    /// **Defaults to `false`**
+    pub require_hardware: bool,
 }
 
 impl Default for DecoderParameters {
@@ -90,6 +98,7 @@ impl Default for DecoderParameters {
             bytestream_format: Default::default(),
             usage_flags: Default::default(),
             max_in_flight_submissions: 3,
+            require_hardware: false,
         }
     }
 }

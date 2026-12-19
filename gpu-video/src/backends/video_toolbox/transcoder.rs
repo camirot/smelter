@@ -237,6 +237,7 @@ impl Transcoder {
                 bytestream_format: params.input_parameters.bytestream_format,
                 usage_flags: DecoderUsage::Transcoding,
                 max_in_flight_submissions,
+                require_hardware: false,
             },
             Box::new(move |frame| {
                 let mut pipeline = decoder_pipeline.lock().unwrap();

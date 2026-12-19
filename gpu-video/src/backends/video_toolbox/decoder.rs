@@ -34,6 +34,7 @@ pub(crate) struct VTDecoder {
     session_color_range: Option<ColorRange>,
     usage: DecoderUsage,
     metal_compatible_output: bool,
+    require_hardware: bool,
 }
 
 /// What VideoToolbox reported for one submission through its output handler.
@@ -44,7 +45,11 @@ pub(super) enum Completion {
 }
 
 impl VTDecoder {
-    pub(super) fn new(usage: DecoderUsage, metal_compatible_output: bool) -> Self {
+    pub(super) fn new(
+        usage: DecoderUsage,
+        metal_compatible_output: bool,
+        require_hardware: bool,
+    ) -> Self {
         Self {
             session: None,
             sps: Default::default(),
@@ -53,6 +58,7 @@ impl VTDecoder {
             session_color_range: None,
             usage,
             metal_compatible_output,
+            require_hardware,
         }
     }
 
@@ -176,8 +182,12 @@ impl VTDecoder {
         }
 
         let video_decoder_specification = unsafe {
+            let key = match self.require_hardware {
+                true => vt::kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder,
+                false => vt::kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder,
+            };
             cf::CFDictionary::<cf::CFString, cf::CFType>::from_slices(
-                &[vt::kVTVideoDecoderSpecification_EnableHardwareAcceleratedVideoDecoder],
+                &[key],
                 &[cf::kCFBooleanTrue.unwrap().as_ref()],
             )
         };

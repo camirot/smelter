@@ -69,6 +69,7 @@ impl VulkanTranscoder {
                 bytestream_format: config.input_parameters.bytestream_format,
                 usage_flags: DecoderUsage::Transcoding,
                 max_in_flight_submissions: max_in_flight,
+                require_hardware: false,
             },
             ImageModifiers {
                 create_flags: vk::ImageCreateFlags::EXTENDED_USAGE

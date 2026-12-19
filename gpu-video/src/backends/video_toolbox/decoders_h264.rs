@@ -118,7 +118,11 @@ impl<T: Send + 'static> VTDecoderH264<T> {
                 changed: Condvar::new(),
             }),
             event_processor,
-            decoder: VTDecoder::new(parameters.usage_flags, metal_compatible_output),
+            decoder: VTDecoder::new(
+                parameters.usage_flags,
+                metal_compatible_output,
+                parameters.require_hardware,
+            ),
             max_in_flight,
             decode_flags,
         }
