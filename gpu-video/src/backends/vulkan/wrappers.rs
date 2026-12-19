@@ -80,6 +80,9 @@ pub(crate) struct Device {
     pub(crate) video_encode_queue_ext: ash::khr::video_encode_queue::Device,
     pub(crate) debug_utils_ext: Option<ash::ext::debug_utils::Device>,
     pub(crate) _instance: Arc<Instance>,
+    /// Set when the device was created elsewhere: it keeps the device alive, and whoever it
+    /// belongs to destroys it.
+    pub(crate) owner: Option<Box<dyn std::any::Any + Send + Sync>>,
 }
 
 impl Device {
@@ -131,7 +134,9 @@ impl std::ops::Deref for Device {
 
 impl Drop for Device {
     fn drop(&mut self) {
-        unsafe { self.destroy_device(None) };
+        if self.owner.is_none() {
+            unsafe { self.destroy_device(None) };
+        }
     }
 }
 

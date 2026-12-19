@@ -129,10 +129,7 @@ impl VulkanDevice {
         let VulkanAdapter {
             instance,
             physical_device,
-            queue_indices,
-            decode_capabilities,
-            encode_capabilities,
-            info,
+            ref queue_indices,
             ..
         } = adapter;
 
@@ -164,6 +161,25 @@ impl VulkanDevice {
                 .create_device(physical_device, &device_create_info, None)?
         };
 
+        Self::from_raw_device(adapter, device, None)
+    }
+
+    /// `device` must have the extensions, features and queues `adapter` asks for.
+    fn from_raw_device(
+        adapter: VulkanAdapter<'_>,
+        device: ash::Device,
+        owner: Option<Box<dyn std::any::Any + Send + Sync>>,
+    ) -> Result<Arc<Self>, VulkanDeviceInitError> {
+        let VulkanAdapter {
+            instance,
+            physical_device,
+            queue_indices,
+            decode_capabilities,
+            encode_capabilities,
+            info,
+            ..
+        } = adapter;
+
         let video_queue_ext = ash::khr::video_queue::Device::new(&instance.instance, &device);
         let video_decode_queue_ext =
             ash::khr::video_decode_queue::Device::new(&instance.instance, &device);
@@ -183,6 +199,7 @@ impl VulkanDevice {
             video_encode_queue_ext,
             debug_utils_ext,
             _instance: instance.instance.clone(),
+            owner,
         });
 
         let h264_decode_queues =

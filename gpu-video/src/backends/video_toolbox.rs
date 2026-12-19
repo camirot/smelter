@@ -110,7 +110,7 @@ fn query_api_version() -> String {
     sysctlbyname_string(c"kern.osproductversion").unwrap_or_else(|_| "???".into())
 }
 
-struct VTDevice {}
+pub(crate) struct VTDevice {}
 
 impl CoreVideoDeviceBackend for VTDevice {
     fn create_bytes_decoder_h264(

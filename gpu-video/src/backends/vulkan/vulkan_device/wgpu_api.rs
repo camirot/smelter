@@ -1,11 +1,12 @@
+use std::ffi::CStr;
 use std::sync::{Arc, OnceLock};
 
 use ash::vk;
 use wgpu::hal::vulkan::Api as VkApi;
 
 use crate::{
-    EncodedOutputChunk, OutputFrame, VideoDecoderError, VideoEncoderError, VideoTexture,
-    WgpuInitError, WgpuTexturesDecoderH264,
+    EncodedOutputChunk, OutputFrame, VideoDecoderError, VideoDeviceInitError, VideoEncoderError,
+    VideoTexture, WgpuInitError, WgpuTexturesDecoderH264,
     backends::{
         WgpuBackend,
         vulkan::{
@@ -75,6 +76,35 @@ impl WgpuVideoDeviceBackend for VulkanDevice {
 }
 
 impl VulkanDevice {
+    /// # Safety
+    /// See [`crate::adopt_wgpu_device`].
+    pub(crate) unsafe fn adopt_wgpu(
+        mut video_adapter: VulkanAdapter<'_>,
+        wgpu_device: &wgpu::Device,
+    ) -> Result<Arc<Self>, VideoDeviceInitError> {
+        let hal_device = unsafe { wgpu_device.as_hal::<VkApi>() }
+            .ok_or(VideoDeviceInitError::NotSuitableAdapter)?;
+        if !hal_device
+            .enabled_device_extensions()
+            .contains(&vk::KHR_VIDEO_QUEUE_NAME)
+        {
+            return Err(VideoDeviceInitError::DeviceNotPrepared);
+        }
+
+        // Images are handed over to wgpu's queue, whichever family it was created in.
+        video_adapter
+            .queue_indices
+            .graphics_transfer_compute
+            .family_index = hal_device.queue_family_index() as usize;
+
+        Self::from_raw_device(
+            video_adapter,
+            hal_device.raw_device().clone(),
+            Some(Box::new(wgpu_device.clone())),
+        )
+        .map_err(Into::into)
+    }
+
     pub(crate) fn create_and_register_wgpu(
         wgpu_adapter: &wgpu::Adapter,
         video_adapter: VulkanAdapter<'_>,
@@ -244,4 +274,49 @@ impl VulkanDevice {
             )?),
         })
     }
+}
+
+/// Adds what video coding needs to a device that wgpu is about to create.
+pub(crate) fn extend_device_create_info(
+    video_adapter: VulkanAdapter<'_>,
+    args: &mut wgpu::hal::vulkan::CreateDeviceCallbackArgs<'_, '_, '_>,
+) {
+    // Vulkan caps a family at far fewer queues than this.
+    static PRIORITIES: [f32; 64] = [1.0; 64];
+
+    let extensions: Vec<&'static CStr> = video_adapter.required_extensions();
+    for extension in extensions {
+        if !args.extensions.contains(&extension) {
+            args.extensions.push(extension);
+        }
+    }
+
+    for wanted in video_adapter.queue_indices.queue_create_infos() {
+        let wanted = wanted.info();
+        let count = (wanted.queue_count as usize).min(PRIORITIES.len());
+        let info = vk::DeviceQueueCreateInfo::default()
+            .queue_family_index(wanted.queue_family_index)
+            .queue_priorities(&PRIORITIES[..count]);
+        match args
+            .queue_create_infos
+            .iter_mut()
+            .find(|existing| existing.queue_family_index == wanted.queue_family_index)
+        {
+            Some(existing) if existing.queue_count < info.queue_count => *existing = info,
+            Some(_) => {}
+            None => args.queue_create_infos.push(info),
+        }
+    }
+
+    // The create info borrows these for a lifetime the caller picks, and a device is created
+    // about once per process.
+    let synchronization2 = Box::leak(Box::new(
+        vk::PhysicalDeviceSynchronization2Features::default().synchronization2(true),
+    ));
+    let video_maintenance1 = Box::leak(Box::new(
+        vk::PhysicalDeviceVideoMaintenance1FeaturesKHR::default().video_maintenance1(true),
+    ));
+    *args.create_info = std::mem::take(args.create_info)
+        .push_next(synchronization2)
+        .push_next(video_maintenance1);
 }

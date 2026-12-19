@@ -13,6 +13,16 @@ where
     F: FnOnce(VulkanAdapter<'_>) -> R,
 {
     let hal_adapter = unsafe { wgpu_adapter.as_hal::<VkApi>()? };
+    with_vulkan_adapter_from_hal(&hal_adapter, use_adapter)
+}
+
+pub(crate) fn with_vulkan_adapter_from_hal<F, R>(
+    hal_adapter: &wgpu::hal::vulkan::Adapter,
+    use_adapter: F,
+) -> Option<R>
+where
+    F: FnOnce(VulkanAdapter<'_>) -> R,
+{
     let physical_device = hal_adapter.raw_physical_device();
     let instance = hal_adapter.shared_instance();
     let instance = VulkanInstance::new_unowned(

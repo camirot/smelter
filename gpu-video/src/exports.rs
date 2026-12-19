@@ -166,6 +166,9 @@ pub enum VideoDeviceInitError {
     #[error("The chosen adapter is not suitable for a video device")]
     NotSuitableAdapter,
 
+    #[error("The device was created without what video coding needs")]
+    DeviceNotPrepared,
+
     #[error("Device error: {0}")]
     BackendError(VideoBackendError),
 }

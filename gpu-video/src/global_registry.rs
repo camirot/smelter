@@ -13,16 +13,22 @@ static REGISTRY: LazyLock<RwLock<GlobalRegistry>> =
     LazyLock::new(|| RwLock::new(GlobalRegistry::default()));
 
 impl GlobalRegistry {
-    pub(crate) fn register_device(key: VideoDeviceKey, device: Arc<dyn VideoDeviceBackend>) {
+    /// Returns whether the device was added, rather than already there.
+    pub(crate) fn register_device(
+        key: VideoDeviceKey,
+        device: Arc<dyn VideoDeviceBackend>,
+    ) -> bool {
         let mut registry = REGISTRY.write().unwrap();
 
         use std::collections::hash_map::Entry;
         match registry.devices.entry(key) {
             Entry::Occupied(_) => {
                 tracing::debug!("Tried to register device that already exists in the registry");
+                false
             }
             Entry::Vacant(vacant_entry) => {
                 vacant_entry.insert(device);
+                true
             }
         }
     }
