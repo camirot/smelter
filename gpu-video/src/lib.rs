@@ -12,8 +12,6 @@ pub(crate) mod backends;
 
 #[cfg(supported)]
 mod adapter;
-#[cfg(all(supported, feature = "wgpu"))]
-mod adopt;
 #[cfg(supported)]
 pub mod capabilities;
 #[cfg(supported)]
@@ -25,7 +23,9 @@ pub(crate) mod encoders;
 #[cfg(supported)]
 mod frame_sorter;
 #[cfg(all(supported, feature = "wgpu"))]
-pub use adopt::*;
+mod register;
+#[cfg(all(supported, feature = "wgpu"))]
+pub use register::*;
 #[cfg(all(supported, feature = "wgpu"))]
 mod global_registry;
 #[cfg(supported)]

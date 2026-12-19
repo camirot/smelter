@@ -77,8 +77,8 @@ impl WgpuVideoDeviceBackend for VulkanDevice {
 
 impl VulkanDevice {
     /// # Safety
-    /// See [`crate::adopt_wgpu_device`].
-    pub(crate) unsafe fn adopt_wgpu(
+    /// See [`crate::register_wgpu_device`].
+    pub(crate) unsafe fn from_wgpu(
         mut video_adapter: VulkanAdapter<'_>,
         wgpu_device: &wgpu::Device,
     ) -> Result<Arc<Self>, VideoDeviceInitError> {

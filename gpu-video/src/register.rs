@@ -3,7 +3,7 @@
 use crate::VideoDeviceInitError;
 use crate::global_registry::{GlobalRegistry, VideoDeviceKey};
 
-/// Keeps video coding enabled on an adopted device. Coders that already exist keep working
+/// Keeps video coding enabled on a registered device. Coders that already exist keep working
 /// after it is dropped, but no new ones can be created on the device.
 #[must_use = "dropping it disables video coding on the device"]
 pub struct VideoDeviceRegistration {
@@ -22,8 +22,8 @@ impl Drop for VideoDeviceRegistration {
 
 /// Adds the extensions, features and queues video coding needs to a Vulkan device that wgpu is
 /// about to create. Call it from the callback of
-/// [`wgpu::hal::vulkan::Adapter::open_with_callback`], then adopt the device with
-/// [`adopt_wgpu_device`].
+/// [`wgpu::hal::vulkan::Adapter::open_with_callback`], then register the device with
+/// [`register_wgpu_device`].
 ///
 /// The device must also be requested with [`wgpu::Features::TEXTURE_FORMAT_NV12`] and
 /// [`wgpu::Features::TEXTURE_ADAPTER_SPECIFIC_FORMAT_FEATURES`].
@@ -42,12 +42,13 @@ pub fn extend_vulkan_device_create_info(
     .ok_or(VideoDeviceInitError::NotSuitableAdapter)
 }
 
-/// Enables video coding on an existing wgpu device, which stays owned by its creator.
+/// Enables video coding on an existing wgpu device. Ownership is shared: its creator keeps using
+/// it, and the registration holds a handle that keeps it alive.
 ///
 /// # Safety
 /// `device` and `queue` must come from `adapter`. On Vulkan, the device must have been created
 /// with everything [`extend_vulkan_device_create_info`] adds.
-pub unsafe fn adopt_wgpu_device(
+pub unsafe fn register_wgpu_device(
     adapter: &wgpu::Adapter,
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -84,7 +85,7 @@ pub unsafe fn adopt_wgpu_device(
         }
         let _ = queue;
         let video_device = with_vulkan_adapter_from_wgpu(adapter, |video_adapter| unsafe {
-            VulkanDevice::adopt_wgpu(video_adapter, device)
+            VulkanDevice::from_wgpu(video_adapter, device)
         })
         .ok_or(VideoDeviceInitError::NotSuitableAdapter)??;
 
