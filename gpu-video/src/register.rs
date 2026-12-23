@@ -34,7 +34,9 @@ pub fn extend_vulkan_device_create_info(
     args: &mut wgpu::hal::vulkan::CreateDeviceCallbackArgs<'_, '_, '_>,
     adapter: &wgpu::hal::vulkan::Adapter,
 ) -> Result<(), VideoDeviceInitError> {
-    use crate::backends::vulkan::{extend_device_create_info, with_vulkan_adapter_from_hal};
+    use crate::backends::vulkan::{
+        vulkan_adapter::with_vulkan_adapter_from_hal, vulkan_device::extend_device_create_info,
+    };
 
     with_vulkan_adapter_from_hal(adapter, |video_adapter| {
         extend_device_create_info(video_adapter, args)
@@ -75,7 +77,7 @@ pub unsafe fn register_wgpu_device(
     {
         use crate::backends::{
             WgpuBackend,
-            vulkan::{VulkanBackend, VulkanDevice, with_vulkan_adapter_from_wgpu},
+            vulkan::{VulkanBackend, VulkanDevice, vulkan_adapter::with_vulkan_adapter_from_wgpu},
         };
 
         let required = wgpu::Features::TEXTURE_FORMAT_NV12

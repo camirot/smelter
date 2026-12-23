@@ -32,6 +32,8 @@ use self::queues::{Queue, QueueIndex, Queues, VideoQueues};
 
 #[cfg(feature = "wgpu")]
 mod wgpu_api;
+#[cfg(feature = "wgpu")]
+pub(crate) use wgpu_api::extend_device_create_info;
 
 pub(crate) mod caps;
 pub(crate) mod queues;
